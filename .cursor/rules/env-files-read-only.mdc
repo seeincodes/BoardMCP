@@ -1,0 +1,32 @@
+---
+description: Protect environment files from accidental modification or exposure
+globs: [".env", ".env.*", ".env.local", ".env.production"]
+alwaysApply: true
+---
+
+# Environment File Protection
+
+## Rules
+
+1. **Never modify `.env` files** without explicit user confirmation. Always ask before changing any environment variable.
+2. **Never commit `.env` files** to version control. Ensure `.gitignore` includes `.env*` patterns.
+3. **Never display API key values** in chat, logs, or code comments. Use `***` redaction when referencing.
+4. **Never hardcode secrets** in source code. Always reference via `process.env.*`.
+
+## Required Environment Variables
+
+```bash
+BOARD_SDK_VERSION=          # Board SDK version to target ("3.2.1" or "2.0.0")
+MCP_TRANSPORT=              # Transport mode ("stdio" or "sse")
+MCP_SSE_PORT=               # SSE port (default: 3000)
+NODE_ENV=                   # "development" or "production"
+LOG_LEVEL=                  # "debug", "info", "warn", "error"
+```
+
+## Adding New Environment Variables
+
+1. Add the variable to `.env` with an empty value and a descriptive comment
+2. Update `TECH_STACK.md` "Environment Variables" section
+3. Update this rule's "Required Environment Variables" list
+4. Add validation in the server startup code (fail fast with clear error message if required vars are missing)
+5. Document the variable in the README's configuration section

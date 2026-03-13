@@ -1,0 +1,39 @@
+{
+  "name": "@board/mcp-server",
+  "version": "0.1.0",
+  "description": "MCP server for Board SDK (fun.board v3.2.1) — provides AI assistants with structured access to Board SDK APIs",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "board-mcp-server": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "mcp",
+    "board",
+    "sdk",
+    "unity",
+    "ai"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.0"
+  }
+}

@@ -1,0 +1,51 @@
+---
+description: Log errors and fixes to ERROR_FIX_LOG.md when resolving issues
+globs: ["**/*"]
+alwaysApply: false
+---
+
+# Error Resolution Logging
+
+When resolving errors, document them in `ERROR_FIX_LOG.md` using the template format.
+
+## When to Log
+
+- Build failures (`tsc` compilation errors, module resolution issues)
+- Runtime errors (MCP server crashes, unhandled rejections, transport failures)
+- MCP protocol errors (tool not found, schema validation failures, transport hangs)
+- Zod validation errors (malformed tool inputs, type mismatches)
+- Integration test failures (MCP Inspector failures, Claude Desktop connection issues)
+- npm packaging/publishing errors
+- Any issue that takes more than 5 minutes to diagnose
+
+## When NOT to Log
+
+- Simple typos caught immediately
+- Linter warnings that don't affect functionality
+- Expected test failures during TDD red-green-refactor
+- Formatting issues resolved by auto-formatters
+
+## Category Prefixes
+
+| Prefix | Area |
+|---|---|
+| `BUILD` | TypeScript compilation, module resolution, ESM/CJS issues |
+| `MCP` | Protocol errors, transport issues, tool registration |
+| `ZOD` | Schema validation, input parsing |
+| `SDK` | Board SDK content accuracy, code example correctness |
+| `TEST` | Vitest failures, MCP Inspector issues |
+| `DIST` | npm packaging, npx execution, version publishing |
+| `ENV` | Environment variable issues, configuration |
+| `NODE` | Node.js runtime errors, async/promise issues |
+
+## Log Entry Format
+
+```
+### [CATEGORY-NNN] Error Title
+- **Date:** YYYY-MM-DD
+- **Error:** Error message or symptom description
+- **Context:** What was being done when the error occurred
+- **Root Cause:** Why the error happened
+- **Fix:** What was changed to resolve it
+- **Prevention:** How to avoid this in the future
+```

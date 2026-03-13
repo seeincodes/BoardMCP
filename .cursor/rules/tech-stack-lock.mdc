@@ -1,0 +1,66 @@
+---
+description: Enforce the locked technology stack decisions from Pre-Search
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# Technology Stack Lock
+
+All technology choices below are locked. Do not switch to alternatives without explicit user approval.
+
+## Locked Decisions
+
+### Runtime: Node.js 20+
+- **Locked:** Node.js 20+ LTS
+- **Do NOT switch to:** Deno, Bun, Python, Go, or any other runtime
+- **Notes:** Required for `@modelcontextprotocol/sdk` compatibility and `npx` distribution
+
+### Language: TypeScript 5.x
+- **Locked:** TypeScript with strict mode
+- **Do NOT switch to:** Plain JavaScript, CoffeeScript, or other compile-to-JS languages
+- **Notes:** `"type": "module"` in package.json, `"module": "node16"` in tsconfig.json
+
+### MCP SDK: `@modelcontextprotocol/sdk`
+- **Locked:** Official MCP SDK (latest)
+- **Do NOT switch to:** Custom protocol implementations, REST/GraphQL wrappers
+- **Notes:** Use stdio transport as primary, SSE as secondary
+
+### Schema Validation: Zod 3.x
+- **Locked:** Zod for all tool input validation
+- **Do NOT switch to:** Joi, Ajv, Yup, io-ts, or manual validation
+- **Notes:** Zod schemas are the single source of truth for both runtime validation and TypeScript types
+
+### Testing: Vitest 1.x
+- **Locked:** Vitest for unit and integration tests
+- **Do NOT switch to:** Jest, Mocha, tap, or other test frameworks
+- **Notes:** ESM-native, TypeScript-native, compatible with project module system
+
+### Integration Testing: MCP Inspector
+- **Locked:** `@modelcontextprotocol/inspector` for protocol-level testing
+- **Do NOT switch to:** Custom test harnesses for MCP protocol testing
+
+### Package Manager: npm
+- **Locked:** npm 10+ for dependency management
+- **Do NOT switch to:** yarn, pnpm, bun
+- **Notes:** Required for `npx` distribution of the final package
+
+### Transport (Primary): stdio
+- **Locked:** stdio as default transport
+- **Notes:** Claude Desktop and Cursor default; zero network config
+
+### Transport (Secondary): SSE
+- **Locked:** Server-Sent Events for web client support
+- **Do NOT switch to:** WebSocket, HTTP long-polling, gRPC
+
+### Code Style in Examples: C# async/await
+- **Locked:** All generated C# code examples use `async Task` / `await` patterns
+- **Do NOT switch to:** Unity coroutines (`IEnumerator` / `yield return`) unless specifically requested
+- **Notes:** Matches Board SDK's native `Task<T>` return types
+
+## Adding New Dependencies
+
+1. Check if an existing locked dependency already covers the need
+2. Prefer zero-dependency solutions when possible
+3. New runtime dependencies must be justified in a PR description
+4. New dev dependencies are acceptable for tooling improvements
+5. Never add dependencies that duplicate locked stack functionality
