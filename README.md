@@ -7,6 +7,7 @@ When Unity Editor is running with [MCP for Unity](https://github.com/CoplayDev/u
 ## What's included
 
 - **25 tools** across 4 SDK domains (Input, Session, Save Game, Application)
+- **7 piece sets** — full catalog of physical game piece models (arcade, chop_chop, mushka, omakase, save_the_bloogs, thrasos_arcade, and the combined chop_chop_mushka set)
 - **8 resources** with type schemas, piece set catalog, changelog, error catalog, and platform guard reference
 - **Unity Editor integration** — automatically proxies Unity MCP tools/resources when Unity is running
 - Every tool response includes: API signature, complete C# code example, parameter docs, caveats, and related tools
@@ -177,6 +178,46 @@ Other good test prompts:
 | `board_app_profile_switcher` | Profile switcher overlay visibility control               |
 | `board_app_exit`             | Clean exit with platform behavior differences             |
 | `board_app_pause_events`     | Pause screen event subscription pattern                   |
+
+## Board pieces
+
+Board games use physical game pieces (called "glyphs") that are recognized by the Board's built-in camera. Each game has its own **piece set** — a TensorFlow Lite recognition model that maps physical pieces to unique `glyphId` integers.
+
+### Available piece sets
+
+| Piece Set | Model File | Version | Game |
+|-----------|-----------|---------|------|
+| `arcade` | `arcade.bytes` | 1.3.7 | Board Arcade |
+| `thrasos_arcade` | `thrasos_arcade.bytes` | 1.0.2 | Thrasos Arcade |
+| `chop_chop` | `chop_chop.bytes` | 1.3.0 | Chop Chop |
+| `mushka` | `mushka.bytes` | 1.3.1 | Mushka |
+| `chop_chop_mushka` | `chop_chop_mushka.bytes` | 1.0.0 | Chop Chop + Mushka (combined) |
+| `omakase` | `omakase.bytes` | 1.3.2 | Omakase |
+| `save_the_bloogs` | `save_the_bloogs.bytes` | 1.3.2 | Save the Bloogs |
+
+### How pieces work
+
+1. Place the `.bytes` model file in `Assets/StreamingAssets/Board/PieceSets/` in your Unity project
+2. Set `BoardInputSettings.pieceSetModelFilename` to the model file at runtime
+3. Call `BoardInput.GetActiveContacts(BoardContactType.Glyph)` to detect pieces each frame
+
+Each detected piece provides:
+- **`glyphId`** — unique integer identifying which piece it is (stable across sessions for the same model version)
+- **`screenPosition`** — where on the surface the piece is located
+- **`orientation`** — rotation in radians (clockwise from vertical)
+- **`isTouched`** — whether a finger is simultaneously touching the piece
+- **`bounds`** — screen-space bounding box for hit-testing
+
+Only one piece set can be active at a time. To recognize pieces from multiple games simultaneously, use a **combined set** (e.g., `chop_chop_mushka` recognizes both Chop Chop and Mushka pieces in one session).
+
+### Related tools
+
+| Tool | Use it to... |
+|------|-------------|
+| `board_input_list_piece_sets` | Browse the full catalog with optional game filtering |
+| `board_input_glyph_setup` | Configure a piece set and start detecting pieces |
+| `board_input_configure_settings` | Set smoothing and piece set model filename |
+| `board_input_get_contacts` | Poll detected pieces (and finger touches) each frame |
 
 ## Available resources
 
