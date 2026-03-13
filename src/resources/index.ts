@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { formatPieceSetCatalog } from "../piece-sets.js";
 
 export function registerResources(server: McpServer) {
   server.registerResource("SDK Overview", "board://sdk/overview", {
@@ -79,6 +80,20 @@ export function registerResources(server: McpServer) {
     ],
   }));
 
+  server.registerResource("Piece Sets", "board://sdk/piece-sets", {
+    description:
+      "Catalog of available Board piece set models for physical game piece (glyph) recognition",
+    mimeType: "text/markdown",
+  }, async () => ({
+    contents: [
+      {
+        uri: "board://sdk/piece-sets",
+        mimeType: "text/markdown",
+        text: formatPieceSetCatalog(),
+      },
+    ],
+  }));
+
   server.registerResource("Platform Guards", "board://sdk/platform-guards", {
     description: "#if UNITY_ANDROID && !UNITY_EDITOR guards reference",
     mimeType: "text/markdown",
@@ -99,7 +114,7 @@ const OVERVIEW_CONTENT = `# Board SDK Overview
 **Version:** 3.2.1
 **Platform:** Unity (Android)
 
-Board is a tabletop gaming platform with physical piece tracking. The SDK provides Unity developers with APIs for physical input detection, multiplayer session management, cloud save games, and application lifecycle controls.
+Board is a tabletop gaming platform with physical piece tracking. The SDK provides Unity developers with APIs for physical input detection (including glyph/piece recognition via piece set models), multiplayer session management, cloud save games, and application lifecycle controls.
 
 ## Namespaces
 
@@ -109,6 +124,10 @@ Board is a tabletop gaming platform with physical piece tracking. The SDK provid
 | \`Board.Session\` | Multiplayer player management | \`BoardSession\`, \`BoardSessionPlayer\`, \`BoardPlayer\`, \`BoardPlayerType\` |
 | \`Board.Save\` | Cloud-backed save games | \`BoardSaveGameManager\`, \`BoardSaveGameMetadata\`, \`BoardSaveGamePlayer\` |
 | \`Board.Core\` | App lifecycle and pause screen | \`BoardApplication\`, \`PauseScreenContext\`, \`PauseScreenEvent\` |
+
+## Piece Sets
+
+Physical game pieces (glyphs) are recognized via TensorFlow Lite models placed in \`StreamingAssets/Board/PieceSets/\` as \`.bytes\` files. Available piece sets: **arcade**, **thrasos_arcade**, **chop_chop**, **mushka**, **chop_chop_mushka** (combined), **omakase**, **save_the_bloogs**. See \`board://sdk/piece-sets\` resource for full catalog with versions and game associations.
 
 ## Critical Platform Note
 
@@ -240,8 +259,12 @@ const ERRORS_CONTENT = `# Board SDK Common Errors
 **Fix:** Increase \`BoardInputSettings.translationSmoothing\` and \`rotationSmoothing\` values (0.3-0.7 recommended).
 
 ### Glyph contacts not detected
-**Cause:** Piece set model file not found or not configured.
-**Fix:** Ensure \`BoardInputSettings.pieceSetModelFilename\` matches a \`.bytes\` file in \`StreamingAssets/Board/PieceSets/\`.
+**Cause:** Piece set model file not found, not configured, or version mismatch with physical pieces.
+**Fix:** Ensure \`BoardInputSettings.pieceSetModelFilename\` matches a \`.bytes\` file in \`StreamingAssets/Board/PieceSets/\`. Available piece sets: arcade, thrasos_arcade, chop_chop, mushka, chop_chop_mushka, omakase, save_the_bloogs. Use the \`board://sdk/piece-sets\` resource or \`board_input_list_piece_sets\` tool to see the full catalog.
+
+### Wrong glyph IDs returned for pieces
+**Cause:** Piece set model version does not match the physical pieces being used.
+**Fix:** Ensure you are using the piece set model version that matches the physical pieces shipped with your game. Each version has specific glyph ID assignments.
 
 ## Session Errors
 

@@ -7,11 +7,12 @@ import { registerSessionTools } from "./tools/session.js";
 import { registerSaveTools } from "./tools/save.js";
 import { registerAppTools } from "./tools/app.js";
 import { registerResources } from "./resources/index.js";
+import { initUnityProxy } from "./unity-proxy/index.js";
 
 const server = new McpServer(
   {
     name: "board-sdk-mcp-server",
-    version: "0.1.0",
+    version: "0.2.0",
   },
   {
     capabilities: {
@@ -28,6 +29,7 @@ registerSaveTools(server);
 registerAppTools(server);
 
 async function main() {
+  await initUnityProxy(server);
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }

@@ -2,10 +2,13 @@
 
 MCP server that gives AI assistants structured access to the [Board SDK](https://board.fun) (`fun.board` v3.2.1) for Unity game development. Instead of hallucinating SDK APIs, your AI generates correct C# code with proper platform guards, async patterns, and caveats — on the first attempt.
 
+When Unity Editor is running with [MCP for Unity](https://github.com/CoplayDev/unity-mcp), this server automatically discovers and proxies Unity's tools and resources too — one MCP server for both Board SDK knowledge and live Unity Editor control.
+
 ## What's included
 
-- **24 tools** across 4 SDK domains (Input, Session, Save Game, Application)
-- **7 resources** with type schemas, changelog, error catalog, and platform guard reference
+- **25 tools** across 4 SDK domains (Input, Session, Save Game, Application)
+- **8 resources** with type schemas, piece set catalog, changelog, error catalog, and platform guard reference
+- **Unity Editor integration** — automatically proxies Unity MCP tools/resources when Unity is running
 - Every tool response includes: API signature, complete C# code example, parameter docs, caveats, and related tools
 
 ## Install
@@ -123,6 +126,8 @@ Other good test prompts:
 | "Set up save games with cover images"  | `board_save_create`, `board_save_cover_image`             |
 | "Add a second player to the session"   | `board_session_add_player`, `board_session_player_types`  |
 | "Why are my contacts returning empty?" | `board_input_get_contacts`, `board_input_simulator_setup` |
+| "What piece sets are available?"       | `board_input_list_piece_sets`                             |
+| "Set up Chop Chop piece detection"     | `board_input_glyph_setup`, `board_input_list_piece_sets`  |
 | "Configure the pause screen"           | `board_app_pause_screen`, `board_app_pause_events`        |
 | "What's the max save file size?"       | `board_save_storage_info`                                 |
 
@@ -137,6 +142,7 @@ Other good test prompts:
 | `board_input_configure_settings` | `BoardInputSettings` smoothing and piece set configuration |
 | `board_input_simulator_setup`    | Editor simulator activation for testing without hardware   |
 | `board_input_glyph_setup`        | Physical game piece detection with model file setup        |
+| `board_input_list_piece_sets`    | Catalog of available piece set models and their games      |
 | `board_input_debug_view`         | Visual debug overlay for contact positions and bounds      |
 
 ### Session (`board_session_*`)
@@ -180,9 +186,33 @@ Other good test prompts:
 | `board://sdk/types/contact`   | `BoardContact` struct — all 10 fields        |
 | `board://sdk/types/player`    | `BoardPlayer` + `BoardSessionPlayer` schemas |
 | `board://sdk/types/savegame`  | `BoardSaveGameMetadata` — all 11 fields      |
+| `board://sdk/piece-sets`      | Piece set catalog with models, versions, games |
 | `board://sdk/changelog`       | Changelog v2.0 → v3.2.1                      |
 | `board://sdk/errors`          | Common errors and resolutions                |
 | `board://sdk/platform-guards` | `#if UNITY_ANDROID` guard reference          |
+
+## Unity Editor integration
+
+This server acts as an MCP gateway. It always serves Board SDK tools (documentation and code examples), and when Unity Editor is running with the [MCP for Unity](https://github.com/CoplayDev/unity-mcp) package, it automatically connects and proxies Unity's tools and resources through the same server.
+
+**No extra configuration needed.** If Unity is running with the MCP bridge started, Unity tools appear automatically. If Unity isn't running, Board SDK tools still work normally.
+
+### How it works
+
+1. On startup, the server attempts to connect to Unity MCP at `http://127.0.0.1:8090/mcp`
+2. If Unity is available, it discovers all Unity tools and resources and makes them available to your AI agent
+3. If Unity disconnects (editor closed, domain reload), Unity tools are removed and the server retries in the background
+4. Board SDK tools are always available regardless of Unity's state
+
+### Requirements
+
+- Install the [MCP for Unity](https://github.com/CoplayDev/unity-mcp) package in your Unity project
+- Open **Window > MCP for Unity** and click **Start Bridge**
+- The bridge runs on `http://127.0.0.1:8090/mcp` by default
+
+### Disabling Unity integration
+
+Set `UNITY_MCP_ENABLED=false` to skip the Unity proxy entirely, or change the URL with `UNITY_MCP_URL` if your Unity bridge runs on a different port.
 
 ## Development
 
@@ -195,9 +225,11 @@ npm test             # Run tests
 
 ## Environment variables
 
-| Variable            | Default | Description                                                |
-| ------------------- | ------- | ---------------------------------------------------------- |
-| `BOARD_SDK_VERSION` | `3.2.1` | SDK version to target (affects code examples for v2 vs v3) |
-| `MCP_TRANSPORT`     | `stdio` | Transport mode: `stdio` or `sse`                           |
-| `MCP_SSE_PORT`      | `3000`  | SSE server port (only when `MCP_TRANSPORT=sse`)            |
-| `LOG_LEVEL`         | `info`  | Logging: `debug`, `info`, `warn`, `error`                  |
+| Variable            | Default                         | Description                                                |
+| ------------------- | ------------------------------- | ---------------------------------------------------------- |
+| `BOARD_SDK_VERSION` | `3.2.1`                         | SDK version to target (affects code examples for v2 vs v3) |
+| `MCP_TRANSPORT`     | `stdio`                         | Transport mode: `stdio` or `sse`                           |
+| `MCP_SSE_PORT`      | `3000`                          | SSE server port (only when `MCP_TRANSPORT=sse`)            |
+| `UNITY_MCP_URL`     | `http://127.0.0.1:8090/mcp`    | Unity MCP endpoint URL                                     |
+| `UNITY_MCP_ENABLED` | `true`                          | Set to `false` to disable Unity proxy entirely             |
+| `LOG_LEVEL`         | `info`                          | Logging: `debug`, `info`, `warn`, `error`                  |

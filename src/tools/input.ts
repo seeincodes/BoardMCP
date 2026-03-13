@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { buildToolResponse, type ToolResponse } from "../response-builder.js";
+import { PIECE_SETS, PIECE_SET_NAMES, findPieceSet } from "../piece-sets.js";
 
 export function registerInputTools(server: McpServer) {
   server.registerTool("board_input_get_contacts", {
@@ -189,7 +190,9 @@ public class ContactLifecycleHandler : MonoBehaviour
       pieceSetFile: z
         .string()
         .optional()
-        .describe("Filename of the piece set model for glyph recognition."),
+        .describe(
+          `Filename of the piece set model for glyph recognition. Known sets: ${PIECE_SET_NAMES.join(", ")}.`
+        ),
     },
   }, async (args) => {
     const response: ToolResponse = {
@@ -197,17 +200,21 @@ public class ContactLifecycleHandler : MonoBehaviour
         "Configures BoardInput settings for translation/rotation smoothing and glyph piece set model selection.",
       api_signature:
         "BoardInputSettings { translationSmoothing, rotationSmoothing, pieceSetModelFilename }",
-      code_example: `using Board.Input;
+      code_example: (() => {
+        const resolvedFile = args.pieceSetFile
+          ? findPieceSet(args.pieceSetFile)?.modelFile ?? `${args.pieceSetFile}.bytes`
+          : undefined;
+        return `using Board.Input;
 
-// Configure input settings before polling contacts
 var settings = new BoardInputSettings
 {
     translationSmoothing = ${args.smoothing ?? "0.5f"},
     rotationSmoothing = ${args.rotation ?? "0.5f"},
-    pieceSetModelFilename = ${args.pieceSetFile ? `"${args.pieceSetFile}"` : '"default_piece_set"'}
+    pieceSetModelFilename = ${resolvedFile ? `"${resolvedFile}"` : '"arcade.bytes"'}
 };
 
-BoardInput.Settings = settings;`,
+BoardInput.Settings = settings;`;
+      })(),
       parameters: [
         {
           name: "translationSmoothing",
@@ -227,7 +234,7 @@ BoardInput.Settings = settings;`,
           name: "pieceSetModelFilename",
           type: "string",
           description:
-            "Filename of the glyph recognition model. Must match a .bytes file bundled in StreamingAssets.",
+            `Filename of the glyph recognition model. Must match a .bytes file in StreamingAssets/Board/PieceSets/. Known models: ${PIECE_SETS.map((ps) => ps.modelFile).join(", ")}.`,
           required: false,
         },
       ],
@@ -237,13 +244,14 @@ BoardInput.Settings = settings;`,
       },
       caveats: [
         "Settings persist for the lifetime of the application — they are not reset between scenes.",
-        "The pieceSetModelFilename must match a model file (.bytes) in StreamingAssets. If the file is missing, glyph detection silently fails.",
+        `The pieceSetModelFilename must match a model file (.bytes) in StreamingAssets/Board/PieceSets/. Known piece sets: ${PIECE_SET_NAMES.join(", ")}. Use board_input_list_piece_sets to see the full catalog.`,
         "Lower smoothing values give more responsive but noisier input. Higher values add latency but reduce jitter.",
         "Settings changes take effect on the next frame's contact polling.",
       ],
       related_tools: [
         "board_input_get_contacts",
         "board_input_glyph_setup",
+        "board_input_list_piece_sets",
       ],
       since_version: "2.0.0",
     };
@@ -299,16 +307,29 @@ BoardInput.Settings = settings;`,
   server.registerTool("board_input_glyph_setup", {
     title: "Glyph Detection Setup",
     description:
-      "Explains how to set up glyph (physical game piece) detection including piece set model configuration and download.",
+      "Explains how to set up glyph (physical game piece) detection including piece set model configuration. Available piece sets: " +
+      PIECE_SET_NAMES.join(", ") +
+      ".",
     inputSchema: {
-      pieceSetFilename: z
+      pieceSetName: z
         .string()
-        .describe("The filename of the piece set model to configure."),
+        .describe(
+          `Name or model filename of the piece set to configure. Known sets: ${PIECE_SET_NAMES.join(", ")}.`
+        ),
     },
   }, async (args) => {
+    const match = findPieceSet(args.pieceSetName);
+    const modelFile = match?.modelFile ?? `${args.pieceSetName}.bytes`;
+    const pieceSetInfo = match
+      ? `Using **${match.name}** piece set (v${match.version}) — ${match.description}`
+      : `"${args.pieceSetName}" is not a recognized piece set. Known sets: ${PIECE_SET_NAMES.join(", ")}. Proceeding with filename "${modelFile}" — verify the file exists in StreamingAssets/Board/PieceSets/.`;
+
+    const availableList = PIECE_SETS.map(
+      (ps) => `//   ${ps.modelFile.padEnd(28)} ${ps.name} v${ps.version} (${ps.games.join(", ")})`
+    ).join("\n");
+
     const response: ToolResponse = {
-      summary:
-        "Configures glyph (physical game piece) detection with a specific piece set model file for the Board's camera-based recognition system.",
+      summary: pieceSetInfo,
       api_signature:
         "BoardInputSettings.pieceSetModelFilename = string",
       code_example: `using Board.Input;
@@ -316,18 +337,19 @@ using UnityEngine;
 
 public class GlyphSetup : MonoBehaviour
 {
+    // Available piece set models:
+${availableList}
+
     void Start()
     {
-        // Configure the piece set model for glyph recognition
         var settings = BoardInput.Settings;
-        settings.pieceSetModelFilename = "${args.pieceSetFilename}";
+        settings.pieceSetModelFilename = "${modelFile}";
         BoardInput.Settings = settings;
     }
 
     void Update()
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
-        // Filter for glyph contacts only
         var glyphs = BoardInput.GetActiveContacts(BoardContactType.Glyph);
 
         foreach (var glyph in glyphs)
@@ -343,7 +365,7 @@ public class GlyphSetup : MonoBehaviour
           name: "pieceSetModelFilename",
           type: "string",
           description:
-            "Filename of the .bytes glyph recognition model. Must be placed in StreamingAssets/Board/PieceSets/.",
+            `Filename of the .bytes glyph recognition model. Must be placed in StreamingAssets/Board/PieceSets/. Known model files: ${PIECE_SETS.map((ps) => ps.modelFile).join(", ")}.`,
           required: true,
         },
       ],
@@ -354,15 +376,98 @@ public class GlyphSetup : MonoBehaviour
       },
       caveats: [
         "The model file (.bytes) must be placed in StreamingAssets/Board/PieceSets/ and match the filename exactly.",
-        "Each game piece has a unique glyphId assigned by the model. The mapping depends on the specific piece set.",
+        `Known piece sets: ${PIECE_SETS.map((ps) => `${ps.name} (${ps.modelFile})`).join(", ")}. Use board_input_list_piece_sets to see the full catalog.`,
+        "Each game piece has a unique glyphId assigned by the model. The mapping depends on the specific piece set version.",
         "Glyph contacts include an 'orientation' field (radians clockwise from vertical) not available for finger contacts.",
         "The 'isTouched' field indicates whether a finger is also touching the glyph piece — useful for detecting piece manipulation.",
+        "Only one piece set can be active at a time. Use a combined set (e.g., chop_chop_mushka) for multi-game piece recognition.",
         "Glyph detection only works on Android with Board hardware. In editor, use the simulator's glyph palette.",
       ],
       related_tools: [
+        "board_input_list_piece_sets",
         "board_input_get_contacts",
         "board_input_configure_settings",
         "board_input_simulator_setup",
+      ],
+      since_version: "2.0.0",
+    };
+
+    return buildToolResponse(response);
+  });
+
+  server.registerTool("board_input_list_piece_sets", {
+    title: "List Piece Sets",
+    description:
+      "Returns the catalog of available Board piece set models for physical game piece (glyph) recognition, including model filenames, versions, and associated games.",
+    inputSchema: {
+      game: z
+        .string()
+        .optional()
+        .describe(
+          "Filter by game name (e.g. 'Chop Chop', 'Mushka'). Omit for all piece sets."
+        ),
+    },
+  }, async (args) => {
+    const filtered = args.game
+      ? PIECE_SETS.filter((ps) =>
+          ps.games.some(
+            (g) => g.toLowerCase().includes(args.game!.toLowerCase())
+          )
+        )
+      : PIECE_SETS;
+
+    const catalogTable = filtered
+      .map(
+        (ps) =>
+          `- **${ps.name}** (v${ps.version}): ${ps.description}\n  Model file: \`${ps.modelFile}\` | Games: ${ps.games.join(", ")}${ps.combinedSets ? ` | Combines: ${ps.combinedSets.join(" + ")}` : ""}`
+      )
+      .join("\n");
+
+    const response: ToolResponse = {
+      summary: `${filtered.length} piece set model(s) available for Board glyph recognition.${args.game ? ` Filtered by game: "${args.game}".` : ""}`,
+      api_signature:
+        "BoardInputSettings.pieceSetModelFilename = string",
+      code_example: `using Board.Input;
+
+// List of available piece set model files:
+${filtered.map((ps) => `// - "${ps.modelFile}"  (${ps.name} v${ps.version} — ${ps.games.join(", ")})`).join("\n")}
+
+// Configure glyph recognition with a piece set:
+var settings = BoardInput.Settings;
+settings.pieceSetModelFilename = "${filtered[0]?.modelFile ?? "arcade.bytes"}";
+BoardInput.Settings = settings;
+
+// Then detect pieces in Update():
+#if UNITY_ANDROID && !UNITY_EDITOR
+var glyphs = BoardInput.GetActiveContacts(BoardContactType.Glyph);
+foreach (var glyph in glyphs)
+{
+    Debug.Log($"Piece {glyph.glyphId} at {glyph.screenPosition}, orientation: {glyph.orientation}rad");
+}
+#endif`,
+      parameters: [
+        {
+          name: "game",
+          type: "string",
+          description:
+            "Optional game name filter. Returns only piece sets associated with the specified game.",
+          required: false,
+        },
+      ],
+      returns: {
+        type: "PieceSet[]",
+        description: `Available piece sets:\n${catalogTable}`,
+      },
+      caveats: [
+        "Each piece set model must be placed as a .bytes file in StreamingAssets/Board/PieceSets/ in your Unity project.",
+        "Only one piece set can be active at a time. To recognize pieces from multiple games simultaneously, use a combined set (e.g., chop_chop_mushka).",
+        "Piece set versions must match the physical pieces shipped with your game — mismatched versions cause incorrect glyph IDs or failed recognition.",
+        "The model files originate as .tflite (TensorFlow Lite) files and are renamed to .bytes for Unity StreamingAssets compatibility.",
+      ],
+      related_tools: [
+        "board_input_glyph_setup",
+        "board_input_configure_settings",
+        "board_input_get_contacts",
       ],
       since_version: "2.0.0",
     };

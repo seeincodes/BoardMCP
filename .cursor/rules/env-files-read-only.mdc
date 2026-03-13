@@ -21,6 +21,8 @@ MCP_TRANSPORT=              # Transport mode ("stdio" or "sse")
 MCP_SSE_PORT=               # SSE port (default: 3000)
 NODE_ENV=                   # "development" or "production"
 LOG_LEVEL=                  # "debug", "info", "warn", "error"
+UNITY_MCP_URL=              # Unity MCP endpoint (default: "http://127.0.0.1:8090/mcp")
+UNITY_MCP_ENABLED=          # Enable Unity proxy ("true" or "false", default: "true")
 ```
 
 ## Adding New Environment Variables
