@@ -399,6 +399,9 @@ public class AIPlayerSetup : MonoBehaviour
 {
     void Start()
     {
+        // Subscribe to roster changes to detect when AI players are added
+        BoardSession.playersChanged += OnPlayersChanged;
+
         // Register AI player types before presenting the player selector
         BoardSession.SetAIPlayerTypes(new[]
         {
@@ -406,17 +409,22 @@ public class AIPlayerSetup : MonoBehaviour
         });
     }
 
-    void OnAIPlayerAdded(BoardSessionPlayer player)
+    void OnDestroy()
     {
-        // player.type == BoardPlayerType.AI
-        // Your game is responsible for all AI behavior
-        Debug.Log($"AI player added: {player.name}");
-        StartAIController(player);
+        BoardSession.playersChanged -= OnPlayersChanged;
     }
 
-    void StartAIController(BoardSessionPlayer player)
+    void OnPlayersChanged()
     {
-        // Implement your AI logic here
+        // Check for newly added AI players and start your AI controller
+        foreach (var player in BoardSession.players)
+        {
+            if (player.type == BoardPlayerType.AI)
+            {
+                // Your game is responsible for all AI behavior
+                Debug.Log($"AI player in session: {player.name}");
+            }
+        }
     }
 }`,
       parameters: [

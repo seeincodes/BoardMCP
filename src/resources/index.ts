@@ -55,7 +55,7 @@ export function registerResources(server: McpServer) {
   }));
 
   server.registerResource("Changelog", "board://sdk/changelog", {
-    description: "Board SDK changelog from v2.0 to v3.2.1",
+    description: "Board SDK changelog from v2.0 to v3.3.0",
     mimeType: "text/markdown",
   }, async () => ({
     contents: [
@@ -111,7 +111,7 @@ export function registerResources(server: McpServer) {
 const OVERVIEW_CONTENT = `# Board SDK Overview
 
 **Package:** \`fun.board\`
-**Version:** 3.2.1
+**Version:** 3.3.0
 **Platform:** Unity (Android)
 
 Board is a tabletop gaming platform with physical piece tracking. The SDK provides Unity developers with APIs for physical input detection (including glyph/piece recognition via piece set models), multiplayer session management, cloud save games, and application lifecycle controls.
@@ -120,8 +120,8 @@ Board is a tabletop gaming platform with physical piece tracking. The SDK provid
 
 | Namespace | Purpose | Key Classes |
 |---|---|---|
-| \`Board.Input\` | Physical contact/piece detection | \`BoardInput\`, \`BoardContact\`, \`BoardContactType\`, \`BoardInputSettings\` |
-| \`Board.Session\` | Multiplayer player management | \`BoardSession\`, \`BoardSessionPlayer\`, \`BoardPlayer\`, \`BoardPlayerType\` |
+| \`Board.Input\` | Physical contact/piece detection | \`BoardInput\`, \`BoardContact\`, \`BoardContactType\`, \`BoardInputSettings\`, \`BoardUIInputModule\` |
+| \`Board.Session\` | Multiplayer player management | \`BoardSession\`, \`BoardSessionPlayer\`, \`BoardPlayer\`, \`AIPlayerType\` |
 | \`Board.Save\` | Cloud-backed save games | \`BoardSaveGameManager\`, \`BoardSaveGameMetadata\`, \`BoardSaveGamePlayer\` |
 | \`Board.Core\` | App lifecycle and pause screen | \`BoardApplication\`, \`PauseScreenContext\`, \`PauseScreenEvent\` |
 
@@ -178,10 +178,11 @@ const PLAYER_SCHEMA = {
     {
       type: "BoardPlayerType",
       namespace: "Board.Session",
-      description: "Enum distinguishing signed-in profiles from anonymous guests",
+      description: "Enum distinguishing signed-in profiles, anonymous guests, and AI players",
       values: [
         { name: "Profile", description: "Signed-in user with persistent identity across sessions" },
         { name: "Guest", description: "Anonymous temporary player, identity does not persist" },
+        { name: "AI", description: "AI player registered via SetAIPlayerTypes(). Session-only, no persistent ID. Game is responsible for all AI behavior." },
       ],
     },
   ],
@@ -213,7 +214,15 @@ const SAVEGAME_SCHEMA = {
 
 const CHANGELOG_CONTENT = `# Board SDK Changelog
 
-## v3.2.1 (Current)
+## v3.3.0 (Current)
+- Added \`BoardSession.SetAIPlayerTypes()\` for registering AI player types in the platform player selector
+- Added \`BoardPlayerType.AI\` enum value for AI session players
+- \`BoardUIInputModule\` now automatically disables competing input modules (e.g., \`InputSystemUIInputModule\`) on Board hardware — no manual toggling needed
+- Android builds now fail at build time if default screen orientation is not Landscape Left
+- New input simulator icon sets for Omakase and Thrasos Arcade piece sets
+- Contact type and Glyph ID overlay added to input simulator UI
+
+## v3.2.1
 - Fixed race condition in \`BoardSaveGameManager.LoadSaveGame()\` when called during scene transitions
 - Improved \`BoardInput\` contact deduplication for simultaneous glyph + finger contacts
 - Updated \`ImageProcessor\` to handle non-standard PNG color spaces in cover images
@@ -265,6 +274,10 @@ const ERRORS_CONTENT = `# Board SDK Common Errors
 ### Wrong glyph IDs returned for pieces
 **Cause:** Piece set model version does not match the physical pieces being used.
 **Fix:** Ensure you are using the piece set model version that matches the physical pieces shipped with your game. Each version has specific glyph ID assignments.
+
+### BoardUIInputModule not receiving events in Landscape Left orientation
+**Cause:** Device rotated to Landscape Left but input module not configured for landscape mode.
+**Fix:** Ensure \`BoardUIInputModule.SetOrientation()\` is called after device rotation. For Landscape Left specifically, set \`orientation = UIOrientation.LandscapeLeft\`.
 
 ## Session Errors
 
