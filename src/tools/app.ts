@@ -264,4 +264,63 @@ public class PauseHandler : MonoBehaviour
 
     return buildToolResponse(response);
   });
+
+  server.registerTool("board_app_input_module", {
+    title: "Input Module Management",
+    description:
+      "Explains how BoardUIInputModule automatically disables competing Unity input modules (such as InputSystemUIInputModule) on Board hardware. No manual toggling or platform conditionals needed.",
+  }, async () => {
+    const response: ToolResponse = {
+      summary:
+        "BoardUIInputModule automatically disables competing input modules (e.g., InputSystemUIInputModule) on Board hardware. Add it to your EventSystem and remove any manual input module management code.",
+      api_signature: "BoardUIInputModule (Unity EventSystem component)",
+      code_example: `// In the Unity Editor:
+// 1. Select your EventSystem GameObject
+// 2. Add Component > Board > BoardUIInputModule
+// 3. Remove any manual input module toggling code — the SDK handles it
+
+// Remove code like this (no longer needed):
+// #if UNITY_ANDROID
+//     inputSystemModule.enabled = false;
+//     boardModule.enabled = true;
+// #else
+//     inputSystemModule.enabled = true;
+//     boardModule.enabled = false;
+// #endif
+
+// After adding BoardUIInputModule, your EventSystem setup is simply:
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+public class InputSetup : MonoBehaviour
+{
+    void Start()
+    {
+        // BoardUIInputModule on the EventSystem handles everything automatically.
+        // No platform guards, no manual enable/disable.
+        Debug.Log("Input module management is automatic on Board hardware.");
+    }
+}`,
+      parameters: [],
+      returns: {
+        type: "void",
+        description:
+          "BoardUIInputModule manages competing input modules automatically at runtime on Board hardware.",
+      },
+      caveats: [
+        "No manual toggling or #if UNITY_ANDROID platform guards needed — the SDK handles competing module detection automatically.",
+        "In the Unity Editor, competing input modules are left alone (not disabled). Editor input works as normal.",
+        "Add BoardUIInputModule to your EventSystem GameObject. It coexists with other components on the same GameObject.",
+        "If you previously used #if UNITY_ANDROID to swap input modules manually, that code can be safely deleted.",
+        "InputSystemUIInputModule is the most common competing module — BoardUIInputModule specifically detects and disables it on Board hardware.",
+      ],
+      related_tools: [
+        "board_app_pause_events",
+        "board_input_get_contacts",
+      ],
+      since_version: "3.3.0",
+    };
+
+    return buildToolResponse(response);
+  });
 }
