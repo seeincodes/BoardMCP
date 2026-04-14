@@ -262,7 +262,7 @@ BoardInput.Settings = settings;`;
   server.registerTool("board_input_simulator_setup", {
     title: "Editor Simulator Setup",
     description:
-      "Provides instructions for setting up the Board Input simulator in the Unity Editor for testing without a physical Board device.",
+      "Provides instructions for setting up the Board Input simulator in the Unity Editor for testing without a physical Board device. v3.3.0: The simulator now shows contact type and Glyph ID overlays and includes new icon sets for Omakase and Thrasos Arcade piece sets.",
   }, async () => {
     const response: ToolResponse = {
       summary:
@@ -292,6 +292,8 @@ BoardInput.Settings = settings;`;
         "Simulated contacts have synthetic contactIds and timestamps that differ from real device behavior.",
         "Glyph simulation requires a piece set model file configured via BoardInputSettings.pieceSetModelFilename.",
         "The simulator does not perfectly replicate real Board hardware latency or precision.",
+        "v3.3.0: The simulator now shows contact type and Glyph ID overlays directly in the simulator UI, making it easier to verify piece recognition.",
+        "v3.3.0: Omakase and Thrasos Arcade piece sets have new simulator icon sets for more accurate piece visualization in the editor.",
       ],
       related_tools: [
         "board_input_get_contacts",
