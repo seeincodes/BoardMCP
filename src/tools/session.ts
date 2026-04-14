@@ -378,11 +378,14 @@ public class SaveGameUI : MonoBehaviour
     },
   }, async (args) => {
     const typeEntries = args.types
-      .map((t) =>
-        t.description
-          ? `new AIPlayerType { name = "${t.name}", description = "${t.description}" }`
-          : `new AIPlayerType { name = "${t.name}" }`
-      )
+      .map((t) => {
+        const escapedName = t.name.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+        if (t.description) {
+          const escapedDesc = t.description.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+          return `new AIPlayerType { name = "${escapedName}", description = "${escapedDesc}" }`;
+        }
+        return `new AIPlayerType { name = "${escapedName}" }`;
+      })
       .join(",\n        ");
 
     const response: ToolResponse = {
