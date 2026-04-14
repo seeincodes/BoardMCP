@@ -1,6 +1,6 @@
 {
   "name": "board-sdk-mcp-server",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "MCP server for Board SDK (fun.board v3.3.0) — provides AI assistants with structured access to Board SDK APIs",
   "type": "module",
   "main": "dist/index.js",

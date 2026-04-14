@@ -1,12 +1,12 @@
 # Board SDK MCP Server
 
-MCP server that gives AI assistants structured access to the [Board SDK](https://board.fun) (`fun.board` v3.2.1) for Unity game development. Instead of hallucinating SDK APIs, your AI generates correct C# code with proper platform guards, async patterns, and caveats — on the first attempt.
+MCP server that gives AI assistants structured access to the [Board SDK](https://board.fun) (`fun.board` v3.3.0) for Unity game development. Instead of hallucinating SDK APIs, your AI generates correct C# code with proper platform guards, async patterns, and caveats — on the first attempt.
 
 When Unity Editor is running with [MCP for Unity](https://github.com/CoplayDev/unity-mcp), this server automatically discovers and proxies Unity's tools and resources too — one MCP server for both Board SDK knowledge and live Unity Editor control.
 
 ## What's included
 
-- **25 tools** across 4 SDK domains (Input, Session, Save Game, Application)
+- **27 tools** across 4 SDK domains (Input, Session, Save Game, Application)
 - **7 piece sets** — full catalog of physical game piece models (arcade, chop_chop, mushka, omakase, save_the_bloogs, thrasos_arcade, and the combined chop_chop_mushka set)
 - **8 resources** with type schemas, piece set catalog, changelog, error catalog, and platform guard reference
 - **Unity Editor integration** — automatically proxies Unity MCP tools/resources when Unity is running
@@ -131,6 +131,8 @@ Other good test prompts:
 | "Set up Chop Chop piece detection"     | `board_input_glyph_setup`, `board_input_list_piece_sets`  |
 | "Configure the pause screen"           | `board_app_pause_screen`, `board_app_pause_events`        |
 | "What's the max save file size?"       | `board_save_storage_info`                                 |
+| "Add an Easy AI opponent"              | `board_session_ai_players`, `board_session_add_player`    |
+| "Fix my input modules conflicting"     | `board_app_input_module`                                  |
 
 ## Available tools
 
@@ -154,8 +156,9 @@ Other good test prompts:
 | `board_session_add_player`     | `PresentAddPlayerSelector()` with async/await pattern   |
 | `board_session_replace_player` | `PresentReplacePlayerSelector()` with IL2CPP notes      |
 | `board_session_reset_players`  | `ResetPlayers()` for returning to initial state         |
-| `board_session_player_types`   | `BoardPlayerType` (Profile vs Guest) explanation        |
+| `board_session_player_types`   | `BoardPlayerType` (Profile, Guest, AI) explanation      |
 | `board_session_active_profile` | `activeProfile` vs `players[]` distinction              |
+| `board_session_ai_players`     | `SetAIPlayerTypes()` for registering AI opponent types  |
 
 ### Save Game (`board_save_*`)
 
@@ -178,6 +181,7 @@ Other good test prompts:
 | `board_app_profile_switcher` | Profile switcher overlay visibility control               |
 | `board_app_exit`             | Clean exit with platform behavior differences             |
 | `board_app_pause_events`     | Pause screen event subscription pattern                   |
+| `board_app_input_module`     | `BoardUIInputModule` automatic input module management    |
 
 ## Board pieces
 
@@ -228,7 +232,7 @@ Only one piece set can be active at a time. To recognize pieces from multiple ga
 | `board://sdk/types/player`    | `BoardPlayer` + `BoardSessionPlayer` schemas |
 | `board://sdk/types/savegame`  | `BoardSaveGameMetadata` — all 11 fields      |
 | `board://sdk/piece-sets`      | Piece set catalog with models, versions, games |
-| `board://sdk/changelog`       | Changelog v2.0 → v3.2.1                      |
+| `board://sdk/changelog`       | Changelog v2.0 → v3.3.0                      |
 | `board://sdk/errors`          | Common errors and resolutions                |
 | `board://sdk/platform-guards` | `#if UNITY_ANDROID` guard reference          |
 
@@ -268,7 +272,6 @@ npm test             # Run tests
 
 | Variable            | Default                         | Description                                                |
 | ------------------- | ------------------------------- | ---------------------------------------------------------- |
-| `BOARD_SDK_VERSION` | `3.2.1`                         | SDK version to target (affects code examples for v2 vs v3) |
 | `MCP_TRANSPORT`     | `stdio`                         | Transport mode: `stdio` or `sse`                           |
 | `MCP_SSE_PORT`      | `3000`                          | SSE server port (only when `MCP_TRANSPORT=sse`)            |
 | `UNITY_MCP_URL`     | `http://127.0.0.1:8090/mcp`    | Unity MCP endpoint URL                                     |
