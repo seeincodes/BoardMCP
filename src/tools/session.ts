@@ -123,6 +123,7 @@ public class AddPlayerButton : MonoBehaviour
         "On success, the playersChanged event fires automatically. Do not manually poll players[] after calling.",
         "Use async void only on Unity lifecycle methods (button handlers via AddListener). For other contexts, use async Task.",
         "IL2CPP: This method works with IL2CPP but requires the Board SDK's link.xml to preserve reflection metadata.",
+        "AI player types registered via SetAIPlayerTypes() appear as options in this selector alongside Profile and Guest players.",
       ],
       related_tools: [
         "board_session_get_players",
@@ -297,6 +298,7 @@ public class PlayerTypeHandler : MonoBehaviour
         "Guest players have a name but no persistent ID — their identity does not survive app restarts.",
         "Save games associate with player IDs. Guest players can be part of a save, but cannot be restored across sessions.",
         "Use player.type to decide whether to show profile-specific UI (e.g., achievements, friend lists).",
+        "BoardPlayerType.AI players are added when a user selects an AI type from the player selector. The game is responsible for all AI behavior.",
       ],
       related_tools: [
         "board_session_get_players",
@@ -355,6 +357,92 @@ public class SaveGameUI : MonoBehaviour
         "board_save_create",
       ],
       since_version: "2.0.0",
+    };
+
+    return buildToolResponse(response);
+  });
+
+  server.registerTool("board_session_ai_players", {
+    title: "AI Players",
+    description:
+      "Explains how to register AI player types with the Board session using BoardSession.SetAIPlayerTypes(), so they appear as options in the platform player selector.",
+    inputSchema: {
+      types: z
+        .array(
+          z.object({
+            name: z.string().max(100).describe("Display name for this AI type (e.g. 'Easy', 'Hard')."),
+            description: z.string().max(200).optional().describe("Optional description shown in the selector UI."),
+          })
+        )
+        .describe("AI player types to register. These appear as options in the Board player selector UI."),
+    },
+  }, async (args) => {
+    const typeEntries = args.types
+      .map((t) =>
+        t.description
+          ? `new AIPlayerType { name = "${t.name}", description = "${t.description}" }`
+          : `new AIPlayerType { name = "${t.name}" }`
+      )
+      .join(",\n        ");
+
+    const response: ToolResponse = {
+      summary:
+        "Registers AI player types with the Board session. Registered types appear as options in the platform player selector UI. The game is fully responsible for all AI behavior — the SDK provides UI and session integration only.",
+      api_signature: "BoardSession.SetAIPlayerTypes(AIPlayerType[] types)",
+      code_example: `using Board.Session;
+using UnityEngine;
+
+public class AIPlayerSetup : MonoBehaviour
+{
+    void Start()
+    {
+        // Register AI player types before presenting the player selector
+        BoardSession.SetAIPlayerTypes(new[]
+        {
+        ${typeEntries}
+        });
+    }
+
+    void OnAIPlayerAdded(BoardSessionPlayer player)
+    {
+        // player.type == BoardPlayerType.AI
+        // Your game is responsible for all AI behavior
+        Debug.Log($"AI player added: {player.name}");
+        StartAIController(player);
+    }
+
+    void StartAIController(BoardSessionPlayer player)
+    {
+        // Implement your AI logic here
+    }
+}`,
+      parameters: [
+        {
+          name: "types",
+          type: "AIPlayerType[]",
+          description:
+            "Array of AI player type definitions. Each has a name (displayed in the selector) and optional description.",
+          required: true,
+        },
+      ],
+      returns: {
+        type: "void",
+        description: "Registered types appear immediately as options in the Board player selector UI.",
+      },
+      caveats: [
+        "The SDK provides UI and session integration only. Your game is fully responsible for all AI behavior — movement, decisions, and game logic.",
+        "Registered types persist until the next SetAIPlayerTypes() call. Call again to update the available types.",
+        "Call SetAIPlayerTypes() before presenting the player selector, not after.",
+        "AI players appear alongside Profile and Guest options in the Board player selector UI.",
+        "AI players added to the session have BoardPlayerType.AI. Check player.type to distinguish them from human players.",
+        "AI players do not have persistent IDs — they are session-only, similar to Guest players.",
+      ],
+      related_tools: [
+        "board_session_add_player",
+        "board_session_get_players",
+        "board_session_player_types",
+      ],
+      since_version: "3.3.0",
     };
 
     return buildToolResponse(response);
