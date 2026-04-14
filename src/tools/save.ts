@@ -113,7 +113,7 @@ public class SaveGameUpdater : MonoBehaviour
         byte[] payload = Encoding.UTF8.GetBytes(gameStateJson);
 
         var metadata = await BoardSaveGameManager.UpdateSaveGame(
-            saveId,
+            "${args.saveId}",
             payload,
             "Updated save - Level 5 complete"
         );
